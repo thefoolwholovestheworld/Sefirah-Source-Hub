@@ -1,6 +1,6 @@
 {
  "version": 3,
- "updated": "2026-11-28",
+ "updated": "2026-11-29",
  "examples": [
   {
    "id": "wordrain",
@@ -785,6 +785,29 @@
    "config": {
     "type": "novel"
    }
+  },
+  {
+   "id": "wtrlab",
+   "moteur": "next",
+   "type": "novel",
+   "lang": "en",
+   "signature": "__NEXT_DATA__",
+   "structure": "Next.js (pages router) : tout est dans <script id=\"__NEXT_DATA__\"> > props.pageProps. Liste /en/novel-list?page=N&orderBy=&order=&status=&genre= (pageProps.series[] : raw_id, slug, data.title, data.image, data.description, genres[] en numéros) ; fiche /en/novel/<raw_id>/<slug> (pageProps.serie.serie_data : chapter_count, status 1 = terminé, data.author ; pageProps.tags[].title) ; chapitres par l'API GET /api/chapters/<raw_id>?start=A&end=B (tranches de 100, champs order, title, id, locked) ; texte par POST /api/reader/get {translate:\"ai\",language:\"en\",raw_id,chapter_no,chapter_id} -> content_url -> JSON (paragraphes dans data.data.body) ; avis par GET /api/review/get?serie_id=<id interne>&page=<0..>&sort=newest ; recherche par POST /api/search {text,page}.",
+   "pieges": [
+    "Ne pas parser le HTML rendu : lire le JSON de __NEXT_DATA__",
+    "Chemin d'un chapitre : /en/novel/<raw_id>/<slug>/chapter-<n>?cid=<id> ; garder cid, il est repassé au lecteur",
+    "Le lecteur est un POST JSON (Content-Type: application/json, Origin et Referer = le site) : le GET habituel du plugin ne suffit pas",
+    "Le texte contient des balises de glossaire « ※N⛬ » (N compté depuis 0) : les remplacer par le terme anglais de glossary_data.terms[N+1][1], sinon des symboles parasites restent dans le texte",
+    "Titres en « %{Terme|base64}: titre » : ne garder que la partie avant le « | »",
+    "Chapitres locked:true = réservés aux comptes (50 premiers gratuits en général) : afficher un message, ne jamais contourner",
+    "serie_id des avis (id interne) ≠ raw_id de l'adresse : le lire dans la fiche",
+    "Filtres de liste : orderBy = date|name|view|reader|chapter (« view » vérifié), order = asc|desc, status = all|ongoing|completed ; genre = un seul numéro (action 1 … horror 14 … yuri 40) ; ne pas envoyer les valeurs par défaut",
+    "Après la dernière page, la liste revient vide : s'arrêter là"
+   ],
+   "config": {
+    "type": "novel",
+    "next": true
+   }
   }
  ],
  "lecons": [
@@ -1182,6 +1205,16 @@
    "symptome": "page.*(404|erreur).*(fin|dernière)|liste.*page 2.*échec|Site injoignable.*page [2-9]",
    "cause": "Le site répond par une erreur HTTP, et non par une liste vide, quand on demande une page après la dernière.",
    "solution": "Si page > 1 et que la requête échoue, renvoyer une liste vide (fin de liste) ; ne montrer « Site injoignable » que pour la page 1."
+  },
+  {
+   "symptome": "※\\d+|symboles? parasites|caractères? étranges? dans le texte",
+   "cause": "Le texte est un modèle avec des balises de glossaire (※N⛬) que le site remplace côté navigateur.",
+   "solution": "Lire glossary_data.terms dans le JSON du chapitre et remplacer chaque balise ※N⛬ par le terme anglais correspondant (index N à partir de 0)."
+  },
+  {
+   "symptome": "chapitre.*(inaccessible|introuvable)|HTTP 405|Method Not Allowed",
+   "cause": "Le texte du chapitre est servi par un POST JSON (API lecteur), pas par un GET sur la page.",
+   "solution": "Envoyer un POST avec Content-Type application/json, Origin et Referer du site, puis suivre le content_url renvoyé."
   }
  ]
 }
