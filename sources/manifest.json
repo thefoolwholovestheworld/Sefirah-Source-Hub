@@ -538,6 +538,18 @@
       "lastCheck": "2026-11-14",
       "file": "sources/wuxiaworld.lua",
       "icon": "sources/icons/wuxiaworld.png"
+    },
+    {
+      "id": "zonatmo",
+      "name": "ZonaTMO",
+      "lang": "es",
+      "type": "manga",
+      "site": "https://zonatmo.org",
+      "version": "0.5.0",
+      "license": "GPL-3.0",
+      "lastCheck": "2026-11-29",
+      "file": "sources/zonatmo.lua",
+      "icon": "sources/icons/zonatmo.png"
     }
   ]
 }
