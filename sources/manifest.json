@@ -205,6 +205,18 @@
       "icon": "sources/icons/lncrawler.png"
     },
     {
+      "id": "lotusscribe",
+      "name": "LotusScribe",
+      "lang": "en",
+      "type": "novel",
+      "site": "https://lotusscribe.com",
+      "version": "0.4.0",
+      "license": "GPL-3.0",
+      "lastCheck": "2026-12-08",
+      "file": "sources/lotusscribe.lua",
+      "icon": "sources/icons/lotusscribe.png"
+    },
+    {
       "id": "mangaball",
       "name": "MangaBall",
       "lang": "multi",
