@@ -1,0 +1,39 @@
+{
+ "routes": [
+  {
+   "match": "/api/novels?page=1",
+   "file": "popular.json"
+  },
+  {
+   "match": "/api/novels?search=love",
+   "file": "popular.json"
+  },
+  {
+   "match": "/api/novels/demo/chapters/chapter-1",
+   "file": "chapter.json"
+  },
+  {
+   "match": "/api/novels/demo/chapters",
+   "file": "chapters.json"
+  },
+  {
+   "match": "/api/novels/demo",
+   "file": "novel.json"
+  }
+ ],
+ "scenario": {
+  "popular": {
+   "page": 1
+  },
+  "search": {
+   "term": "love"
+  },
+  "novel": {
+   "path": "/novel/demo"
+  },
+  "chapter": {
+   "path": "/novel/demo/chapter-1?id=11&nid=1",
+   "expect": "Texte."
+  }
+ }
+}
