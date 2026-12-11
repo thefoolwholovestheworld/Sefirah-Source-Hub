@@ -2320,7 +2320,7 @@ function renderResult(tests,info,openAdv){LASTT=tests;
  $('#cout').innerHTML=`<div class="card"><div class="sh">${ico(c.base,32)}<div><b>${H(c.name)}</b><br><small>${H(c.base.replace(/^https?:\/\//,''))}</small></div><button class="b s" id="icb" style="margin-left:auto">⬇ Icône</button></div><p class="${k}" id="vd" style="margin-top:0"><b>${H(msg)}</b></p>
  ${miss.map(m=>`<span class="fx">🛠 Pour trouver ${H(MISS[m][0])} : ${H(MISS[m][1])}</span>`).join('')}
  <small>${why}</small>${c.engine&&ENGINES[c.engine]?`<p style="margin:6px 0">⚙ Moteur détecté : <b>${H(ENGINES[c.engine].label)}</b> — modèle éprouvé appliqué.</p>`:''}${info.aiWhy?fx(info.aiWhy):''}${explorationHtml(info.exploration)}${info.js?jsReportHtml(info.js):''}${apisHtml(info.apis)}${fixHtml}${loopHtml(lp)}${bad.length&&info.ai?'<div class="row"><button class="b s" id="lpb">🔁 Relancer la correction automatique</button></div><div id="lpm"></div>':''}${propHtml()}
- <div class="row" style="margin-top:10px"><button class="b" id="dlb">⬇ Télécharger ${H(g.id)}.lua</button><button class="b" id="tsb">📱 Tester sur liseuse</button><button class="b s" id="cpb">Copier le code</button><button class="b s" id="vwb">Voir le code</button></div>
+ <div class="row" style="margin-top:10px"><button class="b" id="dlb">⬇ Télécharger ${H(g.id)}.lua</button><button class="b" id="tsb">📱 Tester sur liseuse</button><button class="b s" id="cpb">Copier le code</button><button class="b s" id="dsb" title="Copie un résumé compact des pages, des erreurs et du Lua concerné">🤝 Dossier pour Claude</button><button class="b s" id="vwb">Voir le code</button></div>
  <div id="rcv"></div><div id="ctl"></div>
  <details class="help" open><summary>Détail des tests (${tests.length})</summary><ul id="tl">${tests.map((r,i)=>`<li class="${r[0]}">${ic[r[0]]} ${H(r[1])}${r[0]=='e'||r[0]=='w'?`<div class="rep" data-ri="${i}"><button class="b s" type="button" data-rep="${i}">🪄 Réparer</button></div>`:''}${r[0]=='ok'?'':fx(r[1],r[0]=='e')}</li>`).join('')}</ul></details>
  ${helpHtml(k!='ok')}
@@ -2365,6 +2365,7 @@ function renderResult(tests,info,openAdv){LASTT=tests;
  $('#dlb').onclick=()=>dl(g.id+'.lua',g.code);
  if(k=='ok'){relayPublish(g.id,g.code,$('#rcv'));submitCatalogue(g,c,$('#ctl'))}
  $('#cpb').onclick=e=>cp(g.code,e.target);
+ $('#dsb').onclick=e=>cp(buildDossier(),e.target);
  $('#vwb').onclick=()=>viewCode(g.id+'.lua',g.code);
  $('#mtb').onclick=e=>cp(g.meta,e.target);
  $('#tsb').onclick=()=>window.openPreview&&window.openPreview();
@@ -2846,6 +2847,41 @@ function fit(p,max){for(let i=0;i<8&&JSON.stringify(p).length>max;i++){
   if(p.lua&&p.lua.length>600)p.lua=p.lua.slice(0,Math.floor(p.lua.length*.75));
   (p.diagnostics||[]).forEach(d=>{if(d.squelette&&d.squelette.length>500)d.squelette=d.squelette.slice(0,Math.floor(d.squelette.length*.75))})}
  return JSON.stringify(p)}
+// ---------- dossier pour Claude : tout ce qu'il faut pour réparer à la main, en un seul texte compact (pas de page entière)
+function buildDossier(){
+ const org=siteBase(),c=cfg(),g=genLua(c),bad=LASTT.filter(t=>t[0]=='e'||t[0]=='w'),stages=[...new Set(bad.map(t=>stageOf(t[1])))].slice(0,3);
+ const diag=stages.map(st=>digest(st,org)).filter(Boolean).map(d=>{
+  const o={...d};if(o.squelette&&o.squelette.length>1500)o.squelette=o.squelette.slice(0,1500)+' …';return o});
+ const tried=Object.values(REPX).map(r=>({probleme:r.msg,essais:(r.fixes||[]).slice(0,r.n+1).map(f=>f.titre)}));
+ const cfgOut={type:c.type,name:c.name,lang:c.lang,search:c.search,list:c.list,chap:c.chap,cont:c.cont,img:c.img,rev:c.rev?1:0,browse:c.browse,next:!!c.next,moteur:c.engine||'',apiList:c.apiList||'',apiSearch:c.apiSearch||''};
+ const J=x=>JSON.stringify(x,null,1);
+ let t=`# Dossier Sefirah Source Hub — ${c.name} (${org})
+Généré le ${new Date().toISOString().slice(0,10)} par le Hub. Les pages ci-dessous ont été lues par le Hub (pas par toi) : fais confiance à ces extraits, ne demande pas la page entière avant d'avoir essayé.
+
+## Ce que j'attends de toi
+1. La cause probable, en une phrase.
+2. Le plus petit correctif possible : d'abord un changement de config (JSON, mêmes clés que « Config »), sinon un patch Lua limité à la fonction concernée. Ne réécris pas tout le fichier.
+3. Une « leçon » prête à coller dans sources/knowledge.json : {"symptome":"regex","cause":"…","solution":"…"}.
+4. Si tu as besoin d'une page de plus, dis exactement laquelle (accueil, recherche, liste, fiche, chapitre) et quel morceau.
+
+## Tests en échec ou en alerte
+${bad.length?bad.map(x=>'- ['+x[0]+'] '+x[1]).join('\n'):'- (aucun : décris le souci à la main ci-dessous)'}
+
+## Config
+${J(cfgOut)}
+${c.filters&&c.filters.length?'\nFiltres : '+c.filters.map(f=>f.key+'('+(f.options||[]).length+')').join(', ')+'\n':''}
+## Déjà essayé
+${tried.length?J(tried):'(rien)'}
+${AI_LAST.provider?'\nDernière IA utilisée : '+AI_LAST.provider+' / '+AI_LAST.model+'\n':''}
+## Diagnostic des pages concernées
+${diag.length?diag.map(d=>'### '+d.page+' — '+d.url+' (HTTP '+d.http+', '+d.taille+' octets)\n'+J({...d,page:undefined,url:undefined,http:undefined,taille:undefined})).join('\n\n'):'(aucune page en mémoire : relance la génération)'}
+
+## Lua concerné
+\`\`\`lua
+${luaPart(g.code,stages.length?stages:['home'])}
+\`\`\`
+`;
+ return t.length>14000?t.slice(0,14000)+'\n[… tronqué : demande-moi la suite si besoin]':t}
 async function fixLoop(t,say,max=3){
  const hist=[],snap=()=>JSON.parse(JSON.stringify(CFG)),org=siteBase(),tried=[];
  let best={t,cfg:snap(),n:t.filter(x=>x[0]=='e').length},aiWhy='';
