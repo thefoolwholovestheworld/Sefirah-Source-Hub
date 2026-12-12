@@ -269,7 +269,7 @@ async function requestsApi(req, env, u, cors) {
   if (!env.RELAY) return json({ code: 'not_configured' }, 501, cors);
   if (u.pathname === '/requests' && req.method === 'GET') {
     const l = await env.RELAY.list({ prefix: 'q:', limit: REQ_LIST_MAX });
-    const items = l.keys.map(k => k.metadata).filter(m => m && m.h).map(m => ({ host: m.h, url: m.u, votes: m.v, at: m.t }));
+    const items = l.keys.map(k => k.metadata).filter(m => m && m.h).map(m => ({ host: m.h, url: m.u, votes: m.v, at: m.t, comments: Number(m.c) || 0 }));
     items.sort((a, b) => b.votes - a.votes || b.at - a.at);
     return json({ requests: items }, 200, cors);
   }
@@ -324,6 +324,118 @@ async function requestsApi(req, env, u, cors) {
   return json({ code, request: { host: rec.h, url: rec.u, votes: rec.v, at: rec.t } }, 200, cors);
 }
 
+// === Commentaires sur les demandes ===
+// Un seul enregistrement par site : « cm:<site> » = tableau JSON des 50 derniers commentaires (le plus récent d'abord).
+// Le nombre de commentaires est aussi gardé dans les métadonnées de « q:<site> » pour l'afficher dans la liste.
+// Anti-abus : 10 commentaires par heure et par personne, pas de lien (http://, https://, www.), 2 à 500 caractères.
+// Les commentaires sont anonymes et ne sont jamais modifiables : pour en supprimer un, éditer la clé « cm:<site> » dans le tableau de bord KV.
+const CMT_MIN = 2, CMT_MAX = 500, CMT_KEEP = 50, CMT_PER_HOUR = 10, CMT_TTL = 180 * 24 * 3600;
+const CMT_LINK = /https?:\/\/|www\./i;
+function cleanComment(s) {
+  return String(s || '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function commentsApi(req, env, u, cors) {
+  if (!env.RELAY) return json({ code: 'not_configured' }, 501, cors);
+  if (u.pathname === '/requests/comments') {
+    if (req.method !== 'GET') return json({ code: 'method_not_allowed' }, 405, cors);
+    const h = String(u.searchParams.get('host') || '').toLowerCase().slice(0, 100);
+    if (!HOST_OK.test(h)) return json({ code: 'invalid' }, 400, cors);
+    let list = [];
+    try { list = JSON.parse((await env.RELAY.get('cm:' + h)) || '[]'); } catch {}
+    if (!Array.isArray(list)) list = [];
+    return json({ comments: list.filter(c => c && typeof c.x === 'string').map(c => ({ t: Number(c.t) || 0, x: c.x })) }, 200, cors);
+  }
+  // POST /requests/comment
+  if (req.method !== 'POST') return json({ code: 'method_not_allowed' }, 405, cors);
+  let b;
+  try { b = await req.json(); } catch { return json({ code: 'bad_json' }, 400, cors); }
+  const host = String(b.host || '').toLowerCase().slice(0, 100);
+  if (!HOST_OK.test(host)) return json({ code: 'invalid' }, 400, cors);
+  const x = cleanComment(b.text), n = [...x].length;
+  if (n < CMT_MIN || n > CMT_MAX) return json({ code: 'length' }, 400, cors);
+  if (CMT_LINK.test(x)) return json({ code: 'links' }, 400, cors);
+  const me = await requesterId(req);
+  const rateKey = 'qm:' + me, used = Number(await env.RELAY.get(rateKey)) || 0;
+  if (used >= CMT_PER_HOUR) return json({ code: 'crate' }, 429, cors);
+  const raw = await env.RELAY.get('q:' + host);
+  if (!raw) return json({ code: 'gone' }, 404, cors);
+  let rec;
+  try { rec = JSON.parse(raw); } catch { return json({ code: 'fail' }, 500, cors); }
+  let list = [];
+  try { list = JSON.parse((await env.RELAY.get('cm:' + host)) || '[]'); } catch {}
+  if (!Array.isArray(list)) list = [];
+  const comment = { t: Date.now(), x };
+  list = [comment, ...list].slice(0, CMT_KEEP);
+  rec.c = list.length;
+  await env.RELAY.put('cm:' + host, JSON.stringify(list), { expirationTtl: CMT_TTL });
+  await env.RELAY.put('q:' + host, JSON.stringify(rec), { metadata: rec });
+  await env.RELAY.put(rateKey, String(used + 1), { expirationTtl: 3600 });
+  return json({ code: 'commented', comment, count: rec.c }, 200, cors);
+}
+
+// === Extensions qui ne marchent pas (sous-onglet « Ne fonctionnent pas » de l'onglet « Demande ») ===
+// Une clé « b:<id> » par extension du catalogue officiel (compteur de signalements dans la valeur ET dans les métadonnées).
+// Un seul signalement par personne et par extension, retirable (« bv:<id>:<empreinte> »), 10 par heure et par personne.
+// L'identifiant doit exister dans sources/manifest.json (lu sur GitHub Pages, mis en cache 5 min) : pas de clés inventées.
+// Quand une extension est réparée, supprimer la clé « b:<id> » dans le tableau de bord KV remet son compteur à zéro.
+const REP_PER_HOUR = 10, REP_VOTE_TTL = 60 * 24 * 3600;
+const MANIFEST_DEFAULT = 'https://thefoolwholovestheworld.github.io/Sefirah-Source-Hub/sources/manifest.json';
+async function knownSourceIds(env) {
+  try {
+    const r = await fetch(env.MANIFEST_URL || MANIFEST_DEFAULT, { cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return new Set((Array.isArray(j.sources) ? j.sources : []).map(s => String(s && s.id)));
+  } catch { return null; }
+}
+async function reportsApi(req, env, u, cors) {
+  if (!env.RELAY) return json({ code: 'not_configured' }, 501, cors);
+  if (u.pathname === '/reports' && req.method === 'GET') {
+    const l = await env.RELAY.list({ prefix: 'b:', limit: REQ_LIST_MAX });
+    const items = l.keys.map(k => k.metadata).filter(m => m && m.id && m.n > 0).map(m => ({ id: m.id, n: m.n, at: m.t }));
+    items.sort((a, b) => b.n - a.n || b.at - a.at);
+    return json({ reports: items }, 200, cors);
+  }
+  if (req.method !== 'POST') return json({ code: 'method_not_allowed' }, 405, cors);
+  let b;
+  try { b = await req.json(); } catch { return json({ code: 'bad_json' }, 400, cors); }
+  const id = String(b.id || '');
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ code: 'invalid' }, 400, cors);
+  const me = await requesterId(req), key = 'b:' + id, voteKey = 'bv:' + id + ':' + me;
+  if (u.pathname === '/reports/withdraw') {
+    if (!(await env.RELAY.get(voteKey))) return json({ code: 'not_reported' }, 200, cors);
+    await env.RELAY.delete(voteKey);
+    const raw = await env.RELAY.get(key);
+    if (raw) {
+      let rec = null;
+      try { rec = JSON.parse(raw); } catch {}
+      if (rec) {
+        rec.n = (Number(rec.n) || 0) - 1;
+        if (rec.n <= 0) await env.RELAY.delete(key);
+        else await env.RELAY.put(key, JSON.stringify(rec), { metadata: rec });
+      }
+    }
+    return json({ code: 'withdrawn' }, 200, cors);
+  }
+  if (u.pathname !== '/reports/submit') return json({ code: 'not_found' }, 404, cors);
+  const rateKey = 'qb:' + me, used = Number(await env.RELAY.get(rateKey)) || 0;
+  if (used >= REP_PER_HOUR) return json({ code: 'rate' }, 429, cors);
+  const ids = await knownSourceIds(env);
+  if (!ids) return json({ code: 'fail' }, 503, cors);
+  if (!ids.has(id)) return json({ code: 'invalid' }, 400, cors);
+  if (await env.RELAY.get(voteKey)) return json({ code: 'already' }, 200, cors);
+  const raw = await env.RELAY.get(key);
+  let rec = { id, n: 0, t: 0 };
+  if (raw) { try { rec = JSON.parse(raw); } catch { return json({ code: 'fail' }, 500, cors); } }
+  rec.n = (Number(rec.n) || 0) + 1; rec.t = Date.now();
+  await env.RELAY.put(key, JSON.stringify(rec), { metadata: rec });
+  await env.RELAY.put(voteKey, '1', { expirationTtl: REP_VOTE_TTL });
+  await env.RELAY.put(rateKey, String(used + 1), { expirationTtl: 3600 });
+  return json({ code: 'reported', report: { id, n: rec.n, at: rec.t } }, 200, cors);
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -339,6 +451,8 @@ export default {
     if (allowed !== '*' && origin && origin !== allowed) return json({ error: 'origin_not_allowed' }, 403, cors);
 
     const u = new URL(req.url);
+    if (u.pathname === '/requests/comments' || u.pathname === '/requests/comment') return commentsApi(req, env, u, cors);
+    if (u.pathname === '/reports' || u.pathname.startsWith('/reports/')) return reportsApi(req, env, u, cors);
     if (u.pathname === '/requests' || u.pathname.startsWith('/requests/')) return requestsApi(req, env, u, cors);
     if (u.pathname.startsWith('/relay/')) return relay(req, env, u, cors);
     if (u.pathname === '/explore') {
