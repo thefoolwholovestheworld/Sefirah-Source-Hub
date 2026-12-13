@@ -12,6 +12,7 @@ header{padding:12px 16px;font-weight:700;font-size:18px}nav{display:flex;gap:4px
 nav button{border:0;background:none;color:var(--m);padding:10px 12px;font:inherit;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
 nav button.on{color:var(--a);border-color:var(--a);font-weight:600}main{max-width:980px;margin:0 auto;padding:16px}
 section{display:none}section.on{display:block}
+.card a{color:var(--a)}.card b a{color:var(--t)}
 .card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px;margin:8px 0}
 input,select,textarea,button.b{font:inherit;padding:8px 10px;border:1px solid var(--b);border-radius:8px;background:var(--c);color:var(--t);max-width:100%}
 textarea{width:100%;min-height:130px;font-family:monospace;font-size:12px}input[type=text],input:not([type]),input[type=url]{width:100%}
@@ -311,6 +312,8 @@ function cat(){const q=$('#cq').value.toLowerCase(),l=$('#cl').value,t=$('#ct').
 // Shown in the "Not added" tab and as a note next to the matching request in "Requests".
 let UNSUP=null,UNSUP_ERR=false;
 const siteHost=u=>{try{return new URL(u).hostname.toLowerCase().replace(/^www\./,'')}catch{return ''}};
+const safeUrl=(u,h)=>/^https?:\/\//i.test(String(u||''))?String(u):(h?'https://'+h:'#');
+const extLink=(u,label)=>`<a href="${H(u)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 const unsupportedOf=host=>(UNSUP||[]).find(x=>siteHost(x.site)==host);
 fetch('sources/unsupported.json',{signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
  const t=v=>String(v==null?'':v);
@@ -320,23 +323,23 @@ fetch('sources/unsupported.json',{signal:AbortSignal.timeout?AbortSignal.timeout
 // ---------- 5. Demande : les gens proposent l'adresse d'un site à ajouter (stockage : Worker, KV RELAY)
 (()=>{
  const hostOf=u=>{try{return new URL(/^https?:\/\//i.test(u)?u:'https://'+u).hostname.toLowerCase().replace(/^www\./,'')}catch{return ''}};
- const MSG={created:'Request sent, thank you!',voted:'This site was already requested: your vote has been counted, thanks!',already_voted:'You already requested or voted for this site.',unvoted:'Vote removed.',not_voted:"You haven’t voted for this site.",invalid:"Invalid address: paste the site’s full address.",protected:'This site asks for an anti-bot check (Cloudflare): an e-reader can’t pass it, so the request is declined.',rate:"Too many requests at once: try again in an hour.",have:'This site is already in the catalogue.',fail:'Couldn’t send right now, try again later.'};
+ const MSG={created:'Request sent, thank you!',voted:'This site was already requested: your vote has been counted, thanks!',already_voted:'You already requested or voted for this site.',unvoted:'Vote removed.',not_voted:"You haven’t voted for this site.",unsupported:'This site can’t be added (see the “Not added” tab), so it can’t be requested.',invalid:"Invalid address: paste the site’s full address.",protected:'This site asks for an anti-bot check (Cloudflare): an e-reader can’t pass it, so the request is declined.',rate:"Too many requests at once: try again in an hour.",have:'This site is already in the catalogue.',fail:'Couldn’t send right now, try again later.'};
  let LIST=[],ready=false;
  const mine=()=>LS.get('rqv',[]);
  const remember=(h,on)=>{const v=mine().filter(x=>x!=h);if(on)v.push(h);LS.set('rqv',v)};
  const have=h=>SRC.some(x=>hostOf(x.site)==h);
  const say=(c,ok)=>{const m=$('#rqmsg');m.className=ok?'ok':'e';m.textContent=MSG[c]||MSG.fail};
  function render(){
-  if(!ready)return;
+  if(!ready||(UNSUP===null&&!UNSUP_ERR))return;
   const q=$('#rqf').value.toLowerCase().trim(),v=mine();
-  const L=LIST.filter(r=>!have(r.host)&&(!q||r.host.includes(q)));
+  const L=LIST.filter(r=>!have(r.host)&&!unsupportedOf(r.host)&&(!q||r.host.includes(q)));
   $('#rqn').textContent=L.length+' request(s)';
-  $('#rqg').innerHTML=L.length?L.map(r=>{const u=unsupportedOf(r.host);return `<div class="card">${ico(r.url)}<b>${H(r.host)}</b> <span class="tag">👍 ${+r.votes||0}</span>${u?' <span class="tag w">🚫 Can’t be added</span>':''}${u&&u.reason?`<br><small>${H(u.reason)}</small>`:''}
+  $('#rqg').innerHTML=L.length?L.map(r=>{const lk=safeUrl(r.url,r.host);return `<div class="card">${extLink(lk,ico(r.url))}<b>${extLink(lk,H(r.host))}</b> <span class="tag">👍 ${+r.votes||0}</span>
    <div class="row">${v.includes(r.host)?`<button class="b s" type="button" data-u="${H(r.host)}">↩ Remove my vote</button>`:`<button class="b s" type="button" data-h="${H(r.host)}">👍 Me too</button>`}</div></div>`}).join(''):'<small>No requests yet.</small>';
   hookIco($('#rqg'))}
  async function load(){
   try{const r=await fetch(PROXY+'/requests',{signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});const j=await r.json();
-   LIST=(Array.isArray(j.requests)?j.requests:[]).filter(x=>x&&/^[a-z0-9.-]{4,100}$/.test(String(x.host))).map(x=>({host:String(x.host),url:String(x.url||'https://'+x.host),votes:+x.votes||0}));ready=true;render()}
+   LIST=(Array.isArray(j.requests)?j.requests:[]).filter(x=>x&&/^[a-z0-9.-]{4,100}$/.test(String(x.host))).map(x=>({host:String(x.host),url:safeUrl(x.url,x.host),votes:+x.votes||0}));ready=true;render()}
   catch{$('#rqn').textContent='';$('#rqg').innerHTML='';say('fail',false)}}
  async function post(path,body){
   try{const r=await fetch(PROXY+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));return j&&j.code?j:{code:'fail'}}catch{return {code:'fail'}}}
@@ -357,11 +360,12 @@ fetch('sources/unsupported.json',{signal:AbortSignal.timeout?AbortSignal.timeout
   const raw=$('#rq').value.trim(),h=hostOf(raw);
   if(!h||!h.includes('.'))return say('invalid',false);
   if(have(h))return say('have',false);
+  if(unsupportedOf(h))return say('unsupported',false);
   const b=$('#rqgo');b.disabled=true;
   try{done(await post('/requests/submit',{url:/^https?:\/\//i.test(raw)?raw:'https://'+raw}),h)}finally{b.disabled=false}};
  $('#rq').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('#rqgo').click()}};
  $('#rqg').onclick=async e=>{const b=e.target.closest('button[data-h],button[data-u]');if(!b||b.disabled)return;b.disabled=true;
-  if(b.dataset.u)await unvote(b.dataset.u);else done(await post('/requests/vote',{host:b.dataset.h}),b.dataset.h)};
+  if(b.dataset.u)await unvote(b.dataset.u);else if(unsupportedOf(b.dataset.h)){say('unsupported',false);render()}else done(await post('/requests/vote',{host:b.dataset.h}),b.dataset.h)};
  $('#rqf').oninput=render;
  nav.querySelector('[data-id="demande"]').addEventListener('click',()=>{if(!ready)load()});
  if(location.hash=='#demande')load();
@@ -374,7 +378,7 @@ fetch('sources/unsupported.json',{signal:AbortSignal.timeout?AbortSignal.timeout
   if(UNSUP===null&&!UNSUP_ERR)return; // still loading
   const box=$('#nag');
   box.innerHTML=UNSUP===null?'<small class="e">Couldn’t load the list right now.</small>'
-   :UNSUP.length?UNSUP.map(x=>`<div class="card">${ico(x.site)}<b>${H(x.name||siteHost(x.site))}</b><br><small>${H(siteHost(x.site))}</small>${x.reason?`<div>${H(x.reason)}</div>`:''}${x.since?`<small>Since ${H(x.since)}</small>`:''}</div>`).join('')
+   :UNSUP.length?UNSUP.map(x=>`<div class="card">${extLink(x.site,ico(x.site))}<b>${extLink(x.site,H(x.name||siteHost(x.site)))}</b><br><small>${extLink(x.site,H(siteHost(x.site)))}</small>${x.reason?`<div>${H(x.reason)}</div>`:''}${x.since?`<small>Since ${H(x.since)}</small>`:''}</div>`).join('')
    :'<small>No sites yet.</small>';
   hookIco(box)}
  window.naRender=render;
