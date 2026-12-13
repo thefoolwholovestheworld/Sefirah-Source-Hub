@@ -30,6 +30,18 @@
       "name": "LunaToons",
       "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added.",
       "since": "2026-12-13"
+    },
+    {
+      "site": "https://www.foxaholic.com",
+      "name": "Foxaholic",
+      "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added.",
+      "since": "2026-12-13"
+    },
+    {
+      "site": "https://onisaga.com",
+      "name": "OniSaga",
+      "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added.",
+      "since": "2026-12-13"
     }
   ]
 }
