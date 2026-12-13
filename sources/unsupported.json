@@ -4,10 +4,7 @@
     {
       "site": "https://www.webnovel.com",
       "name": "WebNovel",
-      "reason": {
-        "fr": "Protégé par Cloudflare (vérification anti-bot) : une liseuse ne peut pas la passer, donc l'extension n'a pas pu être ajoutée. Les chapitres payants ne seraient de toute façon pas lisibles.",
-        "en": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added. Paid chapters would not be readable anyway."
-      },
+      "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added. Paid chapters would not be readable anyway.",
       "since": "2026-12-12"
     }
   ]
