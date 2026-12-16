@@ -1,6 +1,6 @@
 {
  "version": 3,
- "updated": "2026-11-29",
+ "updated": "2026-12-16",
  "examples": [
   {
    "id": "wordrain",
@@ -808,6 +808,23 @@
     "type": "novel",
     "next": true
    }
+  },
+  {
+   "id": "lnt",
+   "moteur": "",
+   "type": "novel",
+   "lang": "en",
+   "signature": "lnt-chapter-page",
+   "structure": "WordPress sur mesure (pas Madara). Liste /browse/?paged=N (filtres status, type, sortby, tag_name[]) ; fiche /novel/<slug>/ ; sommaire ?tab=table_contents : seul le 1er volume est dans la page, les autres se chargent par ?lnt_volume=ID&lnt_fragment=toc (réponse JSON {data:{html}}) ; texte dans div.text_story ; avis dans l'onglet About.",
+   "pieges": [
+    "Les chapitres de classe « lock » (accès anticipé VIP) sont illisibles : les ignorer. Attention : « unlock » contient « lock », comparer le mot entier",
+    "Chapitres « Other chapters » (volume 0) à replacer par identifiant WordPress",
+    "Le PNG du logo (couverture par défaut) est transparent : le passer par un proxy d'image pour un fond clair",
+    "HTML des avis avec <liclass= (sans espace)"
+   ],
+   "config": {
+    "type": "novel"
+   }
   }
  ],
  "lecons": [
@@ -1215,6 +1232,16 @@
    "symptome": "chapitre.*(inaccessible|introuvable)|HTTP 405|Method Not Allowed",
    "cause": "Le texte du chapitre est servi par un POST JSON (API lecteur), pas par un GET sur la page.",
    "solution": "Envoyer un POST avec Content-Type application/json, Origin et Referer du site, puis suivre le content_url renvoyé."
+  },
+  {
+   "symptome": "HTTP 530|error code: 1016|Origin DNS error",
+   "cause": "Le domaine ne résout pas chez Cloudflare : adresse mal orthographiée (ex. lightnoveltranslations.com au lieu de lightnovelstranslations.com), domaine parqué ou site disparu. Ce n'est pas un problème de parsing.",
+   "solution": "Ne pas régénérer ni corriger le Lua. Vérifier l'orthographe, ouvrir l'accueil dans un navigateur, relancer avec l'URL qui répond."
+  },
+  {
+   "symptome": "scribblehub|scribble hub|Just a moment|cf-chl|cf-mitigated",
+   "cause": "Scribble Hub est protégé par Cloudflare (vérification anti-bot) : les pages ne se chargent pas sans navigateur, donc aucune source ne peut les lire de façon fiable.",
+   "solution": "Source impossible à ajouter. Ne pas relancer la génération ; l'import .mhtml permet seulement de tester une page enregistrée à la main, pas de lire le site."
   }
  ]
 }
