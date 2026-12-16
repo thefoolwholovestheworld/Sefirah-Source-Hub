@@ -205,6 +205,18 @@
       "icon": "sources/icons/lncrawler.png"
     },
     {
+      "id": "lnt",
+      "name": "Light Novels Translations",
+      "lang": "en",
+      "type": "novel",
+      "site": "https://lightnovelstranslations.com",
+      "version": "0.2.0",
+      "license": "GPL-3.0",
+      "lastCheck": "2026-12-16",
+      "file": "sources/lnt.lua",
+      "icon": "sources/icons/lnt.png"
+    },
+    {
       "id": "lotusscribe",
       "name": "LotusScribe",
       "lang": "en",
