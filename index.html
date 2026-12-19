@@ -314,10 +314,10 @@ let UNSUP=null,UNSUP_ERR=false;
 const siteHost=u=>{try{return new URL(u).hostname.toLowerCase().replace(/^www\./,'')}catch{return ''}};
 const safeUrl=(u,h)=>/^https?:\/\//i.test(String(u||''))?String(u):(h?'https://'+h:'#');
 const extLink=(u,label)=>`<a href="${H(u)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-const unsupportedOf=host=>(UNSUP||[]).find(x=>siteHost(x.site)==host);
+const unsupportedOf=host=>(UNSUP||[]).find(x=>siteHost(x.site)==host||x.aliases.includes(host));
 fetch('sources/unsupported.json',{signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
  const t=v=>String(v==null?'':v);
- UNSUP=(Array.isArray(j.sites)?j.sites:[]).filter(x=>x&&/^https?:\/\//i.test(t(x.site))).map(x=>({site:t(x.site).slice(0,300),name:t(x.name).slice(0,80),reason:t(x.reason).slice(0,400),since:t(x.since).slice(0,20)}))
+ UNSUP=(Array.isArray(j.sites)?j.sites:[]).filter(x=>x&&/^https?:\/\//i.test(t(x.site))).map(x=>({site:t(x.site).slice(0,300),name:t(x.name).slice(0,80),reason:t(x.reason).slice(0,400),since:t(x.since).slice(0,20),aliases:(Array.isArray(x.aliases)?x.aliases:[]).map(a=>t(a).toLowerCase().replace(/^www\./,'')).slice(0,10)}))
 }).catch(()=>{UNSUP_ERR=true}).finally(()=>{window.rqRender&&rqRender();window.naRender&&naRender()});
 
 // ---------- 5. Demande : les gens proposent l'adresse d'un site à ajouter (stockage : Worker, KV RELAY)
