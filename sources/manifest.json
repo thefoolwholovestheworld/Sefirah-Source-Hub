@@ -480,6 +480,18 @@
       "icon": "sources/icons/sushiscan.png"
     },
     {
+      "id": "tradindex",
+      "name": "Trad-Index",
+      "lang": "fr",
+      "type": "novel",
+      "site": "https://trad-index.com",
+      "version": "0.4.0",
+      "license": "GPL-3.0",
+      "lastCheck": "2026-12-19",
+      "file": "sources/tradindex.lua",
+      "icon": "sources/icons/tradindex.png"
+    },
+    {
       "id": "truyendichai",
       "name": "TruyenDichAI",
       "lang": "vi",
