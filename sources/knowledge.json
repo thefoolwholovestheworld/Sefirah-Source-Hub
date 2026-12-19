@@ -1,6 +1,6 @@
 {
  "version": 3,
- "updated": "2026-12-16",
+ "updated": "2026-12-19",
  "examples": [
   {
    "id": "wordrain",
@@ -825,6 +825,96 @@
    "config": {
     "type": "novel"
    }
+  },
+  {
+   "id": "lotusscribe",
+   "moteur": "",
+   "type": "novel",
+   "lang": "en",
+   "signature": "lotusscribe",
+   "structure": "Site Next.js sur mesure (romans BL/danmei traduits en anglais). Pas de page de recherche : œuvres /novel/<slug>/, chapitres /novel/<slug>/<n>-<titre>/ (la liste COMPLÈTE est dans le HTML de la fiche, pas d'API), genres /genre/<genre>/ (l'accueil liste toutes les œuvres). La recherche filtre localement la liste d'un genre (titre, auteur, titre original). Filtres statut et tri (un seul genre) lus dans le JSON __NEXT_DATA__ des pages /genre/ ; le texte reste lu en HTML.",
+   "pieges": [
+    "Chapitres payants « Free in … Unlock with Petals » : le libellé est HORS de la balise <a>, il faut lire le texte qui suit le lien dans la même ligne ; les marquer locked et les masquer, ne jamais les contourner",
+    "Chapitre verrouillé ouvert quand même : la page contient « Petals » au lieu du texte, renvoyer un message clair et non un chapitre vide",
+    "Couvertures enveloppées dans /images/cf-resize?...&image=URL : lire le paramètre image= pour retrouver l'original ; ignorer les noms none, null, undefined",
+    "Texte du chapitre : filtrer les lignes parasites du traducteur (ko-fi, patreon, support, novelupdates, rate this, buy me, Petals) ; en repli, prendre le plus long texte du JSON __NEXT_DATA__",
+    "Filtres : un seul genre à la fois, pas de filtres multiples"
+   ],
+   "config": {
+    "type": "novel",
+    "list": "/novel/"
+   }
+  },
+  {
+   "id": "scrollerspub",
+   "moteur": "",
+   "type": "novel",
+   "lang": "en",
+   "signature": "scrollerspub",
+   "structure": "SPA React (Vite) qui sert un instantané HTML lisible sans JavaScript. Liste /novels?page=N&status=&tag= ; fiche /novel/<slug> (un seul segment) ; chapitre /read/<uuid>. API JSON : liste /api/novels?tag=&status=&sort_by=&is_adult=&mtl=&domain=&limit=100&offset=N → { total, offset, limit, items } ; chapitres /api/novel/<uuid>/chapters?offset=N&limit=N → { total, offset, limit, items } avec items[].id = uuid du chapitre et items[].serial = numéro.",
+   "pieges": [
+    "La fiche statique ne liste que les 10 premiers chapitres : paginer /api/novel/<uuid>/chapters jusqu'à total",
+    "Le serveur IGNORE ?search= sur /novels (il renvoie la liste par défaut) : essayer des routes JSON de recherche une seule fois par session, sinon construire un index local page après page et filtrer dessus",
+    "La liste HTML n'a pas de couvertures : lire og:image de la fiche (une requête par roman, à mémoriser), ou /static/<cover_file> quand l'API indique cover_available == true",
+    "L'uuid du roman se lit dans l'URL de la couverture (/static/novels/<uuid>/…)",
+    "Le JSON null devient une valeur truthy avec rapidjson : ne garder que les vraies chaînes (type(v) == \"string\")",
+    "Titre « Chapter 5: Chapter 5 Titre » à nettoyer, et titre répété en tête du texte (<h3>Chapter 1 …</h3>) à retirer",
+    "Seule l'adresse à UN segment /novel/<slug> est une fiche ; /novels?tag=… et les adresses de chapitres ne le sont pas"
+   ],
+   "config": {
+    "type": "novel",
+    "list": "/novel/",
+    "chap": "/read/"
+   }
+  },
+  {
+   "id": "tradindex",
+   "moteur": "",
+   "type": "novel",
+   "lang": "fr",
+   "signature": "trad-index",
+   "structure": "Site français de traductions. Œuvres /oeuvre/<slug>, chapitres /chapitre/<…>, texte dans la classe chapter-content. Recherche ET filtres dans /catalogue?type=&genre=&tag=&etat=&q=&tri=&page=N (l'ancienne page /recherche ne renvoie plus rien). Les listes de formats, genres et thématiques se lisent dans les données de la page /catalogue. Avis par l'API /api/commentaires?cible=oeuvre&id=<id interne>&page=N → { data, pages }.",
+   "pieges": [
+    "Genres avec espace insécable (U+00A0) : « Tranche de vie », « Shoujo Ai » ; comparer après avoir normalisé l'espace insécable en espace",
+    "Si le site ignore le paramètre page, la page N renvoie les mêmes résultats que la page 1 : s'arrêter dès qu'aucun nouveau lien n'apparaît",
+    "L'API des avis veut l'identifiant INTERNE de l'œuvre (documentId), à lire une fois sur la fiche, pas le slug",
+    "og:description est souvent tronquée (« … ») : chercher la version complète dans la page",
+    "Si chaque adresse de chapitre finit par un numéro unique (p12.html, chapter-12), trier sur ce numéro pour éviter une liste mélangée",
+    "Titre doublé en tête du texte (Chapter 5: Chapter 5 Titre) : le retirer sur les 700 premiers caractères seulement",
+    "Texte du chapitre : classe chapter-content, repli sur l'ensemble des <p> de la page s'il y a au moins 3 paragraphes et plus de 300 caractères"
+   ],
+   "config": {
+    "type": "novel",
+    "list": "/oeuvre/",
+    "chap": "/chapitre/",
+    "cont": "chapter-content",
+    "search": "/catalogue?q={q}"
+   }
+  },
+  {
+   "id": "zonatmo",
+   "moteur": "",
+   "type": "manga",
+   "lang": "es",
+   "signature": "view_uploads",
+   "structure": "Ex-Tumanga.org, site refait (famille TuMangaOnline). Œuvres /library/<type>/<id>/<slug> ; catalogue ET recherche /biblioteca?title=<q>&page=<n> (la page 1 est la première) ; carte d'œuvre : lien /library/… avec <img class=\"cover-bg-img\"> et <h4 title=\"Titre\">. Fiche : synopsis <p id=\"manga-synopsis\">, statut <span class=\"zt-hd__state zt-hd__state--publishing\">, chapitres <li class=\"upload-link\" data-chapter-number=\"N\"> avec un lien « Leer online » vers /view_uploads/<id>.",
+   "pieges": [
+    "Le lecteur existe en deux modes (/paginated et /cascade) : si la page n'a pas les images, remplacer /paginated par /cascade ou suivre le lien href contenant /cascade",
+    "Images du chapitre : data-src, data-lazy-src, data-original avant src ; envoyer Referer = site, sinon l'hébergeur refuse",
+    "Le site limite le filtre à 5 genres ; sélection multiple = genders[]=<id> répété",
+    "Synopsis tronquée dans og:description : lire <p id=\"manga-synopsis\"> d'abord",
+    "Auteurs et artistes (liens /biblioteca?filter_by=author|artist&title=…) : « Eiichiro Oda » et « ODA Eiichiro » sont la même personne, dédoublonner avec une clé de mots triés en minuscules",
+    "Certaines requêtes AJAX renvoient {\"html\":\"…\"} : savoir lire aussi ce format",
+    "Chapitres à trier par numéro croissant, ceux sans numéro à la fin",
+    "Les images d'un chapitre n'ont pas pu être vérifiées sur un vrai HTML (heuristiques) : à retester si le lecteur change",
+    "Commentaires : classes .c-item (+ .c-item-reply pour les réponses), .c-name, .c-time, .c-text ; ignorer les gabarits JS qui contiennent du faux HTML de commentaire"
+   ],
+   "config": {
+    "type": "manga",
+    "list": "/library/",
+    "chap": "/view_uploads/",
+    "search": "/biblioteca?title={q}"
+   }
   }
  ],
  "lecons": [
@@ -1242,6 +1332,46 @@
    "symptome": "scribblehub|scribble hub|Just a moment|cf-chl|cf-mitigated",
    "cause": "Scribble Hub est protégé par Cloudflare (vérification anti-bot) : les pages ne se chargent pas sans navigateur, donc aucune source ne peut les lire de façon fiable.",
    "solution": "Source impossible à ajouter. Ne pas relancer la génération ; l'import .mhtml permet seulement de tester une page enregistrée à la main, pas de lire le site."
+  },
+  {
+   "symptome": "Petals|Unlock now|Free in \\d|chapitres? payants? mélangés",
+   "cause": "Le libellé « Free in … / Unlock with … » est placé hors de la balise <a> du chapitre : il n'apparaît pas dans le texte du lien.",
+   "solution": "Lire aussi le texte qui suit le lien dans la même ligne, marquer le chapitre locked et le masquer ; ne jamais tenter de le débloquer."
+  },
+  {
+   "symptome": "recherche.*(même liste|liste par défaut|ignor)|résultats identiques|search.*ignored",
+   "cause": "Le serveur ignore ?search= et renvoie toujours la liste par défaut.",
+   "solution": "Chercher une route JSON de recherche (essayée une seule fois par session) ; sinon construire un index local page après page et filtrer dessus, en renvoyant une liste vide dès la page 2."
+  },
+  {
+   "symptome": "paginated|cascade|lecteur.*(paginé|cascade)|Aucune image.*paginé",
+   "cause": "Le lecteur a deux modes ; en mode paginé la page ne contient qu'une image ou aucune.",
+   "solution": "Tenter la version /cascade (remplacer /paginated par /cascade ou suivre le lien href contenant /cascade) pour obtenir toutes les images d'un coup."
+  },
+  {
+   "symptome": "cf-resize|[?&]image=|couverture.*(proxy|redimension)",
+   "cause": "La couverture passe par un redimensionneur d'images qui enveloppe l'adresse d'origine.",
+   "solution": "Lire le paramètre image= de l'adresse pour retrouver l'image d'origine, la décoder, et ignorer les noms none, null et undefined."
+  },
+  {
+   "symptome": "espace insécable|nbsp|Tranche de vie|genre.*(introuvable|aucun résultat).*espace",
+   "cause": "Certains libellés de genres contiennent une espace insécable (octets \\194\\160) qui ne correspond pas à une espace normale.",
+   "solution": "Normaliser l'espace insécable en espace avant de comparer ou d'encoder le filtre."
+  },
+  {
+   "symptome": "auteurs? en double|nom.*(inversé|doublon)|même auteur",
+   "cause": "Le même auteur apparaît sous deux ordres de noms (« Eiichiro Oda » / « ODA Eiichiro »).",
+   "solution": "Dédoublonner avec une clé formée des mots triés en minuscules, et garder la première forme rencontrée."
+  },
+  {
+   "symptome": "liste.*(sans|aucune) (image|couverture)|couvertures? manquantes? dans la liste",
+   "cause": "La liste HTML ou l'API ne fournit pas de couverture.",
+   "solution": "Lire og:image de la fiche pour les premiers résultats seulement (8 au maximum), mémoriser le résultat pour la session ; avec une API, utiliser le champ de fichier de couverture quand elle indique qu'il existe."
+  },
+  {
+   "symptome": "description.*tronquée|synopsis.*(coupé|tronqué)",
+   "cause": "og:description est coupée (« … ») ; la version complète est dans le corps de la page.",
+   "solution": "Chercher d'abord le bloc de synopsis complet de la fiche (id ou classe contenant synopsis / description), et seulement en repli og:description."
   }
  ]
 }
