@@ -210,6 +210,9 @@
       "lang": "en",
       "type": "novel",
       "site": "https://lightnovelstranslations.com",
+      "aliases": [
+        "lightnoveltranslations.com"
+      ],
       "version": "0.2.0",
       "license": "GPL-3.0",
       "lastCheck": "2026-12-16",
