@@ -327,7 +327,7 @@ fetch('sources/unsupported.json',{signal:AbortSignal.timeout?AbortSignal.timeout
  let LIST=[],ready=false;
  const mine=()=>LS.get('rqv',[]);
  const remember=(h,on)=>{const v=mine().filter(x=>x!=h);if(on)v.push(h);LS.set('rqv',v)};
- const have=h=>SRC.some(x=>hostOf(x.site)==h);
+ const have=h=>SRC.some(x=>hostOf(x.site)==h||(Array.isArray(x.aliases)&&x.aliases.some(a=>hostOf(a)==h))); // « aliases » (manifeste) : autres adresses d'un site déjà au catalogue (ex. faute de frappe dans une demande)
  const say=(c,ok)=>{const m=$('#rqmsg');m.className=ok?'ok':'e';m.textContent=MSG[c]||MSG.fail};
  function render(){
   if(!ready||(UNSUP===null&&!UNSUP_ERR))return;
