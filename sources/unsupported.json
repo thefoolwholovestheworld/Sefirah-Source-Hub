@@ -69,6 +69,12 @@
       "name": "TCB One Piece Chapters",
       "reason": "The e-reader could not read this site, so the extension could not be added.",
       "since": "2026-12-19"
+    },
+    {
+      "site": "https://ichijoutranslations.com",
+      "name": "Ichijou Translations",
+      "reason": "The site publishes its works as PDF volumes (one file for dozens of chapters) behind temporary download links, with no chapter pages or text. An e-reader cannot read them as chapters, so the extension could not be added.",
+      "since": "2026-12-19"
     }
   ]
 }
