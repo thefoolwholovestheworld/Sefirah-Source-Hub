@@ -59,6 +59,15 @@
       "site": "https://oceanofpdf.com",
       "name": "OceanofPDF",
       "reason": "Access is restricted through Cloudflare (error 451, unavailable for legal reasons in some countries), so the extension could not be added.",
+      "since": "2026-12-19",
+      "aliases": [
+        "oceanpdf.com"
+      ]
+    },
+    {
+      "site": "https://tcbonepiecechapters.com",
+      "name": "TCB One Piece Chapters",
+      "reason": "The e-reader could not read this site, so the extension could not be added.",
       "since": "2026-12-19"
     }
   ]
