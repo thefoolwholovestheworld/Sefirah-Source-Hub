@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13",
+  "updated": "2026-12-19",
   "sites": [
     {
       "site": "https://www.webnovel.com",
@@ -42,6 +42,24 @@
       "name": "OniSaga",
       "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added.",
       "since": "2026-12-13"
+    },
+    {
+      "site": "https://www.scribblehub.com",
+      "name": "Scribble Hub",
+      "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added.",
+      "since": "2026-12-19"
+    },
+    {
+      "site": "https://mangadot.net",
+      "name": "MangaDot",
+      "reason": "Protected by Cloudflare (anti-bot check): an e-reader cannot pass it, so the extension could not be added.",
+      "since": "2026-12-19"
+    },
+    {
+      "site": "https://oceanofpdf.com",
+      "name": "OceanofPDF",
+      "reason": "Access is restricted through Cloudflare (error 451, unavailable for legal reasons in some countries), so the extension could not be added.",
+      "since": "2026-12-19"
     }
   ]
 }
