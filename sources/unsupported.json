@@ -75,6 +75,12 @@
       "name": "Ichijou Translations",
       "reason": "The site publishes its works as PDF volumes (one file for dozens of chapters) behind temporary download links, with no chapter pages or text. An e-reader cannot read them as chapters, so the extension could not be added.",
       "since": "2026-12-19"
+    },
+    {
+      "site": "https://es.novelcool.com",
+      "name": "NovelCool ES",
+      "reason": "Chapter links on the series pages are advertising redirects (they lead to a search engine, not to the chapters), so an e-reader cannot find or list the chapters.",
+      "since": "2026-12-19"
     }
   ]
 }
