@@ -960,6 +960,31 @@
         "cont": "reading-content",
         "search": "/?s={q}&post_type=wp-manga"
       }
+    },
+    {
+      "id": "inventariooculto",
+      "moteur": "madara",
+      "type": "manga",
+      "lang": "es",
+      "signature": "wp-manga",
+      "structure": "WordPress Madara standard, fiches sous /manga/<slug>/, chapitres /manga/<slug>/capitulo-N/ (parfois /volumen-V/capitulo-N/ ou capitulo-181_1), genres /manga-genre/<slug>/ avec libellés anglais dans la barre latérale, recherche /?s=…&post_type=wp-manga, liste des chapitres chargée par ajax (#manga-chapters-holder), images en <img class=\"wp-manga-chapter-img\">.",
+      "pieges": [
+        "Avis : commentaires WordPress STANDARD (pas le plugin dlc-*) : <ol class=\"comment-list\" id=\"comments\"> avec <li class=\"comment … depth-N\" id=\"comment-ID\">, auteur dans <h6 class=\"heading fn\">, texte dans <div class=\"comment-content\">, date dans <div class=\"comment-metadata\"><a>, avatar Gravatar dans <div class=\"comment-avatar\"><img> (URL avec &#038;). Les réponses sont d'autres <li> de profondeur plus grande (classe depth-2…)",
+        "Dates des commentaires en espagnol « 29 julio, 2026 at 6:59 pm » : il faut une table des mois (enero…diciembre) en plus des formats « hace 2 días » et « 12/03/2026 »",
+        "Le compteur « N comments » de la fiche (div.count-comment) confirme qu'il y a des avis à lire même si l'onglet est vide : toujours comparer avec ce que montre le site avant de conclure",
+        "Pare-feu nginx : renvoie 403 Forbidden à un navigateur de bureau (surtout après plusieurs actions) alors que la liseuse passe avec son User-Agent mobile : tester la source sur la liseuse, pas dans le navigateur",
+        "Le plugin Velnio (chapitres « Anuncios ») est installé mais window.VelnioChaptersUI.chapters est vide tant qu'aucun chapitre n'a de pub : le masquage ne retire alors rien, c'est normal",
+        "Recherche avancée : 47 genres (action, adult, adventure, … yuri) en choix multiple avec condition OU/ET (op), statuts multiples, contenu adulte, année"
+      ],
+      "config": {
+        "type": "manga",
+        "list": "/manga/",
+        "chap": "/capitulo-",
+        "cont": "reading-content",
+        "search": "/?s={q}&post_type=wp-manga",
+        "reviews": true,
+        "advanced": true
+      }
     }
   ],
   "lecons": [
@@ -1447,6 +1472,21 @@
       "symptome": "liste des chapitres vide dans le fetch|chapitres non visibles dans la page de la série",
       "cause": "Sur les sites Madara la liste des chapitres est chargée par POST /<sub>/<slug>/ajax/chapters/ ; un simple GET de la fiche (ou un outil qui convertit en texte) ne la montre pas.",
       "solution": "Faire le POST ajax/chapters/ (repli : liste dans la fiche) et lire les <li class=\"wp-manga-chapter …\">."
+    },
+    {
+      "symptome": "onglet Avis vide|avis non affichés|comment-list|count-comment|N comments",
+      "cause": "Tous les sites Madara n'utilisent pas le plugin « Disqus-like comments » (dlc-*) : beaucoup affichent les commentaires WordPress standard (ol.comment-list > li.comment). Un analyseur qui ne connaît que dlc-* renvoie une liste vide alors que la fiche montre des avis.",
+      "solution": "Activer reviews = true dans la config Madara : le moteur essaie dlc-* puis, à défaut, lit les commentaires WordPress standard (li id=\"comment-ID\", depth-N pour les réponses, .fn auteur, .comment-content texte, .comment-metadata date, .comment-avatar img)."
+    },
+    {
+      "symptome": "date de l'avis absente ou « il y a » incorrect|29 julio|agosto, 2026|dates en espagnol",
+      "cause": "Les commentaires WordPress d'un site en espagnol ont une date absolue « 29 julio, 2026 at 6:59 pm » que les analyseurs « hace N días » ou « jj/mm/aaaa » ne comprennent pas.",
+      "solution": "Reconnaître « <jour> <mois en lettres>, <année> » avec une table des mois en espagnol (et en anglais) et convertir en timestamp."
+    },
+    {
+      "symptome": "403 Forbidden|nginx|marche sur la liseuse mais pas dans le navigateur",
+      "cause": "Le pare-feu du site bloque certains navigateurs de bureau (ou une session après beaucoup d'actions) mais laisse passer les requêtes de la liseuse avec un User-Agent mobile et peu de requêtes espacées.",
+      "solution": "Ne pas conclure que la source est cassée : la tester sur la liseuse. Dans le navigateur, essayer la navigation privée, vider les cookies du site, désactiver extensions/VPN, ou attendre. Pour récupérer le HTML d'une page, utiliser un autre appareil/réseau."
     }
   ]
 }
