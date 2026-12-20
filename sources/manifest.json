@@ -133,6 +133,19 @@
       "icon": "sources/icons/inmanga.png"
     },
     {
+      "id": "inmortalscan",
+      "name": "Inmortal Scan",
+      "lang": "es",
+      "type": "manga",
+      "site": "https://scan-inmortal.com",
+      "version": "0.3.0",
+      "license": "GPL-3.0",
+      "status": "testé",
+      "lastCheck": "2026-12-20",
+      "file": "sources/inmortalscan.lua",
+      "icon": "sources/icons/inmortalscan.png"
+    },
+    {
       "id": "ixdzs8",
       "name": "Ixdzs8",
       "lang": "zh",
