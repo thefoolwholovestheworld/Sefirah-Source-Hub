@@ -146,6 +146,19 @@
       "icon": "sources/icons/inmortalscan.png"
     },
     {
+      "id": "inventariooculto",
+      "name": "Inventario Oculto",
+      "lang": "es",
+      "type": "manga",
+      "site": "https://inventariooculto.com",
+      "version": "0.3.0",
+      "license": "GPL-3.0",
+      "status": "non vérifié",
+      "lastCheck": "2026-12-20",
+      "file": "sources/inventariooculto.lua",
+      "icon": "sources/icons/inventariooculto.png"
+    },
+    {
       "id": "ixdzs8",
       "name": "Ixdzs8",
       "lang": "zh",
