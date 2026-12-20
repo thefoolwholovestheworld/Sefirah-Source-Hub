@@ -939,6 +939,27 @@
         "cont": "reading-content",
         "search": "/mg/?catalog_search={q}"
       }
+    },
+    {
+      "id": "ragnarokscanlation",
+      "moteur": "madara",
+      "type": "manga",
+      "lang": "es",
+      "signature": "wp-manga",
+      "structure": "WordPress Madara standard avec fiches sous /series/<slug>/ (pas /manga/) : liste et recherche par /?s=…&post_type=wp-manga, recherche avancée (genre[]=…&op=1&status[]=…&adult=…&release=…), chapitres /series/<slug>/chapter-N/ (parfois « chapter-370-part-2 »), liste des chapitres par POST /series/<slug>/ajax/chapters/, images en <img class=\"wp-manga-chapter-img\">.",
+      "pieges": [
+        "Chapitres « Ads » (plugin Velnio) : la page du chapitre ne contient AUCUNE image, seulement <section class=\"velnio-gate\"> (« Before you read », parcours publicitaire à refaire à chaque visite, jeton lié à la session). Un e-reader ne peut pas le passer : détecter « velnio-gate » et renvoyer une erreur claire (ad_gate) au lieu de « Aucune page »",
+        "Le badge « Ads » de la liste des chapitres est ajouté par JavaScript : le HTML de la liste (ajax/chapters/) n'a aucun repère. La liste exacte des chapitres à pub est dans chaque page de chapitre : window.VelnioChaptersUI={\"label\":\"Ads\",\"chapters\":[\"https:\\/\\/…\"]} (les « / » sont échappés en « \\/ »). La lire sur les derniers chapitres et retirer ces chapitres de la liste",
+        "Chapitres sans pub = lisibles normalement ; les chapitres à pub sont les plus récents (ici 360 à 372, les anciens sont libres)",
+        "Les filtres de la recherche avancée sont des cases à cocher : genres en choix multiple avec condition OU/ET (op), statuts multiples, contenu adulte, année"
+      ],
+      "config": {
+        "type": "manga",
+        "list": "/series/",
+        "chap": "/chapter-",
+        "cont": "reading-content",
+        "search": "/?s={q}&post_type=wp-manga"
+      }
     }
   ],
   "lecons": [
@@ -1411,6 +1432,21 @@
       "symptome": "Cette source ne propose pas encore les avis|avis.*introuvable|commentaires.*absents",
       "cause": "Les commentaires ne passent pas par l'API WordPress mais par un plugin de commentaires déjà rendu dans le HTML (dlc-comment, wpDiscuz, etc.).",
       "solution": "Repérer les blocs de commentaires dans la fiche, lire pseudo / date / texte / votes, rattacher les réponses par leur niveau (data-depth) et renvoyer { reviews = {…}, has_more = false } depuis parseReviews."
+    },
+    {
+      "symptome": "velnio-gate|Chapter with ads|Before you read|ad journey|Complete the ad journey|Aucune page disponible",
+      "cause": "Le chapitre est derrière un mur publicitaire (plugin Velnio) : la page ne contient pas d'images, seulement un bloc « velnio-gate ». Le parcours se fait dans un navigateur avec un jeton de session ; un e-reader ne peut pas le faire.",
+      "solution": "Ne pas essayer de le contourner. Détecter « velnio-gate » dans la page vide et afficher un message explicite (ad_gate), et masquer ces chapitres de la liste (voir la leçon suivante)."
+    },
+    {
+      "symptome": "badge « Ads »|chapitres avec pub encore listés|VelnioChaptersUI",
+      "cause": "Le badge « Ads » est dessiné par JavaScript : la liste du site (ajax/chapters/) n'a ni classe ni texte pour repérer ces chapitres, donc un filtre sur le HTML de la liste ne trouve rien.",
+      "solution": "Lire window.VelnioChaptersUI.chapters (liste d'URL, « / » échappés en « \\/ ») dans le HTML de l'un des derniers chapitres, convertir en chemins et retirer ces chapitres de la liste."
+    },
+    {
+      "symptome": "liste des chapitres vide dans le fetch|chapitres non visibles dans la page de la série",
+      "cause": "Sur les sites Madara la liste des chapitres est chargée par POST /<sub>/<slug>/ajax/chapters/ ; un simple GET de la fiche (ou un outil qui convertit en texte) ne la montre pas.",
+      "solution": "Faire le POST ajax/chapters/ (repli : liste dans la fiche) et lire les <li class=\"wp-manga-chapter …\">."
     }
   ]
 }
