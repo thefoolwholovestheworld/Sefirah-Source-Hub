@@ -408,7 +408,7 @@
       "site": "https://ragnarokscanlation.org",
       "version": "0.3.0",
       "license": "GPL-3.0",
-      "status": "non vérifié",
+      "status": "testé",
       "lastCheck": "2026-12-20",
       "file": "sources/ragnarokscanlation.lua",
       "icon": "sources/icons/ragnarokscanlation.png"
