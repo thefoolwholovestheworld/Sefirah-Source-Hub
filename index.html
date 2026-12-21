@@ -163,8 +163,10 @@ function pickLessons(msgs){
  const M=[].concat(msgs||[]).map(String);if(!LECONS.length||!M.length)return [];
  const out=[];
  LECONS.forEach(l=>{let re;try{re=new RegExp(l.symptome,'i')}catch{return}
-  if(M.some(m=>re.test(m))&&!out.includes(l))out.push(l)});
- return out.slice(0,3)}
+  // n = nombre d'erreurs expliquées, len = longueur du passage reconnu (plus long = plus précis)
+  let n=0,len=0;M.forEach(m=>{const x=re.exec(m);if(x){n++;len=Math.max(len,x[0].length)}});
+  if(n)out.push({l,n,len})});
+ return out.sort((a,b)=>b.n-a.n||b.len-a.len||(b.l.local?1:0)-(a.l.local?1:0)).slice(0,3).map(x=>x.l)}
 // apprentissage : on retient une réparation qui a marché (jamais deux fois la même)
 function learnFix(msgs,cause,change){
  try{const m=[].concat(msgs||[])[0];if(!m||!change)return;
