@@ -618,6 +618,17 @@
       "icon": "sources/icons/wuxiaworld.png"
     },
     {
+      "id": "xcomic",
+      "name": "Xcomic.me",
+      "lang": "en",
+      "type": "manga",
+      "site": "https://xcomic.me",
+      "version": "0.5.0",
+      "license": "GPL-3.0",
+      "file": "sources/xcomic.lua",
+      "icon": "sources/icons/xcomic.png"
+    },
+    {
       "id": "zonatmo",
       "name": "ZonaTMO",
       "lang": "es",
