@@ -16,6 +16,23 @@
 local BASE   = "https://novelfire.net"
 local logger = require("logger")
 
+-- Miroir de secours quand novelfire.net est en panne (ex. erreur 522).
+local MIRROR      = "https://novelphoenix.com"
+local DOWN_DELAY  = 600     -- secondes pendant lesquelles on ne réessaie pas novelfire.net
+local down_until  = 0
+local last_origin = BASE    -- site qui a servi la dernière page
+
+-- Les chemins enregistrés restent au format NovelFire (/book/) : la bibliothèque
+-- et la progression restent valables quel que soit le site qui a répondu.
+local function canonical(path)
+    return (path:gsub("^/novel/", "/book/"))
+end
+
+local function absolute(u)
+    if u and u:match("^/[^/]") then return last_origin .. u end
+    return u
+end
+
 -- ── HTML pattern helpers ──────────────────────────────────────────────────────
 
 local function attr(tag_html, name)
@@ -97,7 +114,7 @@ local function parse_chapter_list_html(html, novel_root)
     if not ul then return chapters end
     for a_tag, inner in ul:gmatch('(<a[^>]+>)(.-)</a>') do
         local href = attr(a_tag, "href") or ""
-        local path = href:match("^https?://[^/]+(/.+)$") or href
+        local path = canonical(href:match("^https?://[^/]+(/.+)$") or href)
         local title_el = inner:match('<[^>]*class="[^"]*chapter%-title[^"]*"[^>]*>(.-)</')
         local no_el    = inner:match('<[^>]*class="[^"]*chapter%-no[^"]*"[^>]*>(.-)</')
         local title = ""
@@ -226,7 +243,7 @@ local function origin_of(url)
     return url:match("^(https?://[^/]+)") or BASE
 end
 
-local function http_get(url)
+local function fetch(url)
     local body, code
     for _ = 1, 4 do
         body, code = require("core.net").get(url, {
@@ -246,7 +263,27 @@ local function http_get(url)
         logger.err("NovelFire: http_get FAILED url=", url, "code=", tostring(code))
         return nil, code
     end
+    last_origin = origin_of(url)
     return body
+end
+
+-- novelfire.net d'abord ; s'il ne répond pas, la même page sur le miroir.
+local function http_get(url)
+    if url:sub(1, #BASE + 1) ~= BASE .. "/" then return fetch(url) end
+    local alt = MIRROR .. url:sub(#BASE + 1):gsub("^/book/", "/novel/")
+    if os.time() < down_until then
+        local body = fetch(alt)
+        if body then return body end
+        return fetch(url)
+    end
+    local body, code = fetch(url)
+    if body then return body end
+    local mirrored = fetch(alt)
+    if mirrored then
+        if code ~= 404 then down_until = os.time() + DOWN_DELAY end
+        return mirrored
+    end
+    return nil, code
 end
 
 local function http_get_json(url)
@@ -282,6 +319,17 @@ local function fetch_chapter_page(url, novel_url, tries)
         logger.warn("NovelFire: page de chapitres vide ou échouée (essai", attempt, ") :", url)
     end
     return nil
+end
+
+-- Vrai si le numéro affiché correspond bien au numéro dans l'adresse : on peut
+-- alors construire les autres chapitres sans télécharger leur page.
+local function numbers_match(chapters)
+    local ok_n = 0
+    for _, ch in ipairs(chapters) do
+        local n = tostring(ch.path):match("/chapter%-(%d+)$")
+        if n and tonumber(n) == ch.chapter_number then ok_n = ok_n + 1 end
+    end
+    return #chapters > 0 and ok_n / #chapters >= 0.95
 end
 
 -- ── Filtres « Parcourir » (ui/browse.lua : ext.popularFilters) ───────────────
@@ -429,10 +477,10 @@ end
 
 local ext = {
     id              = "novelfire",
-    name            = "NovelFire",
+    name            = "NovelFire (NovelPhoenix)",
     site            = BASE,
     lang            = "en",
-    version         = "1.4.0",
+    version         = "1.6.0",
     maxReviews      = 150,  -- limite d'avis affichés (même valeur pour toutes les extensions) : au-delà, plus de page à droite
     supports_page_mode = true,  -- signals UI to show the Page Mode toggle
     -- Contrairement à novelfrance.lua, qui injecte ses commentaires de fin
@@ -472,8 +520,8 @@ function ext:popularNovels(page, options)
         local cover = li_inner:match('<img[^>]*data%-src="([^"]+)"')
             or li_inner:match('<img[^>]*src="([^"]+)"')
         if a_href and title ~= "" then
-            local path = a_href:match("^https?://[^/]+(/.+)$") or a_href
-            table.insert(novels, { name = title, path = path, cover = cover })
+            local path = canonical(a_href:match("^https?://[^/]+(/.+)$") or a_href)
+            table.insert(novels, { name = title, path = path, cover = absolute(cover) })
         end
     end
     logger.dbg("NovelFire: popularNovels found", #novels, "novels")
@@ -505,11 +553,11 @@ function ext:searchNovels(term, page)
             or li_inner:match('<a[^>]*href="([^"]+)"')
         local title = strip_tags(
             li_inner:match('<h%d[^>]*class="[^"]*title[^"]*"[^>]*>(.-)</h%d>') or "")
-        local cover = li_inner:match('<img[^>]*src="([^"]+)"')
-            or li_inner:match('<img[^>]*data%-src="([^"]+)"')
+        local cover = li_inner:match('<img[^>]*data%-src="([^"]+)"')
+            or li_inner:match('<img[^>]*src="([^"]+)"')
         if a_href and title ~= "" then
-            local path = a_href:match("^https?://[^/]+(/.+)$") or a_href
-            table.insert(novels, { name = title, path = path, cover = cover })
+            local path = canonical(a_href:match("^https?://[^/]+(/.+)$") or a_href)
+            table.insert(novels, { name = title, path = path, cover = absolute(cover) })
         end
     end
     logger.dbg("NovelFire: searchNovels found", #novels, "novels")
@@ -685,6 +733,10 @@ function ext:parseNovel(path)
         chapters = parse_chapter_list_html(chapters_html, novel_url)
         logger.dbg("NovelFire: parseNovel page 1 chapters=", #chapters)
 
+        -- Gros roman (ex. Shadow Slave) : une seule page suffit, les autres
+        -- chapitres sont construits par numéro plus bas. Évite ~30 requêtes.
+        if max_ch > 300 and numbers_match(chapters) then total_pages = 1 end
+
         -- Sens de la liste (le site la donne du plus récent au plus ancien).
         local first_desc = #chapters > 1
             and (chapters[1].chapter_number or 0) > (chapters[2].chapter_number or 0)
@@ -796,15 +848,36 @@ function ext:parsePage(path, page)
     return { chapters = chapters }
 end
 
+-- Mise à jour d'un roman déjà en cache (ui/detail.lua) : seuls les chapitres
+-- après le n° `from` sont demandés, avec une seule requête.
+ext.chapters_per_page = 100
+function ext:parseChaptersFrom(path, from)
+    local novel_url = (path:match("^https?://") and path) or (BASE .. path)
+    local html = http_get((novel_url:gsub("/?$", "/chapters")))
+    if not html then return { failed = true } end
+    local list = parse_chapter_list_html(html, novel_url)
+    local max_ch = tonumber(
+        html:match('<input[^>]*id="gotochapno"[^>]*max="(%d+)"')
+        or html:match('<input[^>]*max="(%d+)"[^>]*id="gotochapno"')
+        or html:match('[Aa]%s+total%s+of%s+(%d+)%s+chapters'))
+    if not max_ch or not numbers_match(list) then return { failed = true } end
+    local known = {}
+    for _, ch in ipairs(list) do
+        if ch.chapter_number then known[ch.chapter_number] = ch end
+    end
+    local rel = (path:match("^https?://[^/]+(/.+)$") or path):gsub("/$", "")
+    local chapters = {}
+    for n = from + 1, max_ch do
+        chapters[#chapters + 1] = known[n]
+            or { name = "Chapter " .. n, path = rel .. "/chapter-" .. n, chapter_number = n }
+    end
+    return { chapters = chapters }
+end
+
 -- parseChapter(path) → HTML string of chapter body
 function ext:parseChapter(path)
     local url  = (path:match("^https?://") and path) or (BASE .. path)
     local html = http_get(url)
-    if not html then
-        -- novelfire.net injoignable : on essaie directement novelphoenix.com (/book/ → /novel/).
-        local alt = path:match("^/book/(.+)$")
-        if alt then html = http_get("https://novelphoenix.com/novel/" .. alt) end
-    end
     if not html then return "<p>Error fetching chapter.</p>" end
 
     -- Extract chapter content using the balanced-div extractor so nested divs are handled.
