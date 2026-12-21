@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "updated": "2026-12-20",
+  "version": 4,
+  "updated": "2026-12-21",
   "examples": [
     {
       "id": "wordrain",
@@ -985,6 +985,26 @@
         "reviews": true,
         "advanced": true
       }
+    },
+    {
+      "id": "xcomic",
+      "moteur": "html",
+      "type": "manga",
+      "lang": "en",
+      "signature": "xcomic",
+      "structure": "Liste /search?page=N&sortby=score, fiche /title/ID qui ne liste que des groupes de scan /source/SID, chapitres /chapter/... paginés par ?page=N sur la page du groupe.",
+      "pieges": [
+        "La fiche ne contient pas les chapitres : passer par /source/SID",
+        "Pages d'images chargées en JavaScript : lire les adresses dans les balises script",
+        "Pas d'og:image utile : prendre l'img dont l'alt est le titre",
+        "Même numéro de chapitre en double : garder le premier (le plus récent)"
+      ],
+      "config": {
+        "type": "manga",
+        "list": "/title/",
+        "chap": "/chapter/",
+        "search": "/search?word={q}&page={page}"
+      }
     }
   ],
   "lecons": [
@@ -1487,6 +1507,31 @@
       "symptome": "403 Forbidden|nginx|marche sur la liseuse mais pas dans le navigateur",
       "cause": "Le pare-feu du site bloque certains navigateurs de bureau (ou une session après beaucoup d'actions) mais laisse passer les requêtes de la liseuse avec un User-Agent mobile et peu de requêtes espacées.",
       "solution": "Ne pas conclure que la source est cassée : la tester sur la liseuse. Dans le navigateur, essayer la navigation privée, vider les cookies du site, désactiver extensions/VPN, ou attendre. Pour récupérer le HTML d'une page, utiliser un autre appareil/réseau."
+    },
+    {
+      "symptome": "Fiche : aucun chapitre|Aucun lien de chapitre",
+      "cause": "La fiche ne liste que des groupes de scan ou des versions ; les chapitres sont sur une page par groupe.",
+      "solution": "Suivre les liens /source/ID (ou /group/) de la fiche, lire les chapitres sur cette page, proposer le choix avec listSources."
+    },
+    {
+      "symptome": "Aucune image|no_pages",
+      "cause": "Le lecteur charge les pages en JavaScript : aucune balise img utile dans le HTML.",
+      "solution": "Lire les adresses .webp/.jpg/.png/.avif dans les balises script, après avoir remplacé \\/ par / et \\u0026 par &."
+    },
+    {
+      "symptome": "chapitres? en double|numéros? en double",
+      "cause": "Le site garde d'anciennes mises en ligne du même numéro de chapitre.",
+      "solution": "Extraire le numéro du titre et ne garder que la première occurrence (la plus récente)."
+    },
+    {
+      "symptome": "titres? de chapitre.*(ago|il y a|date)|\\d+ (days?|hours?) ago",
+      "cause": "Le texte du lien de chapitre contient aussi la date relative.",
+      "solution": "Retirer le suffixe « 3 days ago » à la fin du nom avant de l'enregistrer."
+    },
+    {
+      "symptome": "chapitre vide",
+      "cause": "La page répond mais le contenu extrait est vide : mauvais conteneur ou contenu chargé à part.",
+      "solution": "Comparer avec deux autres chapitres ; chercher le texte dans les scripts JSON ou une API avant de changer de classe."
     }
   ]
 }
