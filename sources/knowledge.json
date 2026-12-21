@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "updated": "2026-12-21",
   "examples": [
     {
@@ -1004,6 +1004,26 @@
         "list": "/title/",
         "chap": "/chapter/",
         "search": "/search?word={q}&page={page}"
+      }
+    },
+    {
+      "id": "taurusfansub",
+      "moteur": "madara",
+      "type": "manga",
+      "lang": "es",
+      "signature": "wp-manga",
+      "structure": "WordPress Madara avec thème personnalisé : liste /manga/, fiches /manga/<slug>/, genres /manga-genre/<slug>/, filtres propres au thème ?genre=…&status=… (un seul choix chacun) au lieu de la recherche avancée Madara.",
+      "pieges": [
+        "Non testé sur liseuse : à confirmer avant de s'en servir comme référence sûre",
+        "La description commence par « Todos Los Generos: » suivi des genres : retirer ce bloc et un éventuel « --> » restant",
+        "Trop de genres dans l'en-tête décale la description sur la couverture : en garder 2 au plus (environ 24 caractères)",
+        "Certains chapitres sont marqués VIP (payants) : les ignorer"
+      ],
+      "config": {
+        "type": "manga",
+        "list": "/manga/",
+        "chap": "/capitulo-",
+        "search": "/?s={q}&post_type=wp-manga"
       }
     }
   ],
