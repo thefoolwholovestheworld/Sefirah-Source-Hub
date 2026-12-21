@@ -639,6 +639,19 @@
       "lastCheck": "2026-11-29",
       "file": "sources/zonatmo.lua",
       "icon": "sources/icons/zonatmo.png"
+    },
+    {
+      "id": "taurusfansub",
+      "name": "Taurus Fansub",
+      "lang": "es",
+      "type": "manga",
+      "site": "https://lectortaurus.com",
+      "version": "0.2.0",
+      "license": "GPL-3.0",
+      "status": "non vérifié",
+      "lastCheck": "2026-12-21",
+      "file": "sources/taurusfansub.lua",
+      "icon": "sources/icons/taurusfansub.png"
     }
   ]
 }
