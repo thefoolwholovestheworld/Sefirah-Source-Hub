@@ -331,11 +331,11 @@
     },
     {
       "id": "novelfire",
-      "name": "NovelFire",
+      "name": "NovelFire (NovelPhoenix)",
       "lang": "en",
       "type": "novel",
       "site": "https://novelfire.net",
-      "version": "1.4.0",
+      "version": "1.6.0",
       "license": "GPL-3.0",
       "lastCheck": "2026-11-04",
       "file": "sources/novelfire.lua",
