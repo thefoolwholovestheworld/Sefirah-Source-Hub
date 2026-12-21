@@ -485,9 +485,9 @@ export default {
         examples.forEach((ex, i) => {
           if (!ex || typeof ex !== 'object') return;
           exBlock += `\n[Exemple ${i + 1}] ${String(ex.id || '?').slice(0, 40)} — moteur : ${String(ex.moteur || '?').slice(0, 20)}, type : ${String(ex.type || '?').slice(0, 10)}\n`;
-          if (ex.structure) exBlock += `  Structure du site : ${String(ex.structure).slice(0, 300)}\n`;
+          if (ex.structure) exBlock += `  Structure du site : ${String(ex.structure).slice(0, 700)}\n`;
           if (Array.isArray(ex.pieges) && ex.pieges.length) {
-            exBlock += `  Pièges connus : ${ex.pieges.slice(0, 5).map(p => String(p).slice(0, 100)).join(' ; ')}\n`;
+            exBlock += `  Pièges connus : ${ex.pieges.slice(0, 5).map(p => String(p).slice(0, 300)).join(' ; ')}\n`;
           }
           if (ex.config && typeof ex.config === 'object') {
             exBlock += `  Config qui marche : ${JSON.stringify(ex.config).slice(0, 800)}\n`;
@@ -504,7 +504,7 @@ export default {
           + 'Si le problème ressemble à un symptôme ci-dessous, essaie d\'abord la solution indiquée, mais seulement si les diagnostics la confirment.\n';
         lessons.forEach((l, i) => {
           if (!l || typeof l !== 'object') return;
-          leBlock += `[Leçon ${i + 1}] symptôme : ${String(l.symptome || '').slice(0, 100)} | cause : ${String(l.cause || '').slice(0, 160)} | solution : ${String(l.solution || '').slice(0, 200)}\n`;
+          leBlock += `[Leçon ${i + 1}] symptôme : ${String(l.symptome || '').slice(0, 160)} | cause : ${String(l.cause || '').slice(0, 300)} | solution : ${String(l.solution || '').slice(0, 420)}\n`;
         });
         leBlock += '=== FIN DES LEÇONS ===\n';
       }
