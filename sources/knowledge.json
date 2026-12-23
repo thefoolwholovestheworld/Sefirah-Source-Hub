@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updated": "2026-12-21",
+  "updated": "2026-12-23",
   "examples": [
     {
       "id": "wordrain",
@@ -1025,6 +1025,30 @@
         "chap": "/capitulo-",
         "search": "/?s={q}&post_type=wp-manga"
       }
+    },
+    {
+      "id": "cerberusseries",
+      "moteur": "mangastream",
+      "type": "manga",
+      "lang": "es",
+      "signature": "wp-content/themes/mangareader",
+      "structure": "Thème WordPress MangaThemesia (MangaReader) installé dans un SOUS-DOSSIER /wp : catalogue /wp/manga/?page=N&order=popular|update|latest|title|titlereverse&status=ongoing|completed|hiatus&type=manhwa&genre[]=<id numérique>, fiche /wp/manga/<slug>/, chapitres dans #chapterlist (span.chapternum) du plus récent au plus ancien, URL de chapitre datée /AAAA/MM/JJ/<numéro>/ (aucun préfixe « chapter- »), couvertures en data-src, commentaires wpDiscuz déjà rendus dans le HTML de la fiche (div#wpd-comm-<id>_0 avec classe wpd_comment_level-N).",
+      "pieges": [
+        "Le site n'est pas à la racine : tout est sous /wp (listes, recherche /wp/?s=, fiche). Prévoir un préfixe de chemin (root) sinon toutes les adresses sont fausses",
+        "Filtre « type » : le formulaire envoie des valeurs en MINUSCULES (manga, manhwa, manhua, comic, novel). Envoyer « Manhwa » ne filtre rien",
+        "Filtre « genre » : les valeurs sont des identifiants numériques (genre[]=147), pas des slugs, et il y a des doublons de langue (accion/Action, comedia/Comedy) ; sélection multiple, l'option « Tous » doit avoir un id vide et décocher le reste, jamais envoyer genre[]=all",
+        "Page de liste sans résultat : le thème affiche quand même la barre latérale (Nouvelles séries, Populaires). Ne jamais se rabattre sur « tous les liens de la page » si le conteneur .listupd est présent : on afficherait ces séries comme résultats du filtre",
+        "Le lien du thème « Text Mode » (/wp/manga/list-mode) ressemble à une fiche d'œuvre : l'exclure, sinon il apparaît comme une couverture vide et ouvre une fiche « Manga Lists »",
+        "Nom de chapitre répété par le thème : <span class=\\\"chapternum\\\">Chapter 01<i> - 01</i></span> donne « Chapter 01 - 01 ». Retirer le doublon quand les deux nombres sont égaux (« 02 - 2 » aussi) et garder le reste (« 87 - 87 + EXTRA » devient « 87 + EXTRA »)",
+        "Commentaires = plugin wpDiscuz : seuls les commentaires racine sont dans la page (les réponses arrivent par AJAX). Date en espagnol dans l'attribut title (« octubre 5, 2025 4:32 am ») : la convertir en AAAA-MM-JJ, sinon aucune date n'est affichée. Votes dans .wpd-vote-result (peuvent être négatifs). Avatar réel dans <noscript><img src>, l'<img> visible est un SVG vide (lazy-load)",
+        "Pas de note par commentaire : ne pas afficher d'étoiles par avis",
+        "Les publicités du site (aclib.js) n'ont aucun effet sur le HTML lu par l'extension ; ne pas en tenir compte"
+      ],
+      "config": {
+        "type": "manga",
+        "list": "/wp/manga/",
+        "search": "/wp/?s={q}"
+      }
     }
   ],
   "lecons": [
@@ -1552,6 +1576,31 @@
       "symptome": "chapitre vide",
       "cause": "La page répond mais le contenu extrait est vide : mauvais conteneur ou contenu chargé à part.",
       "solution": "Comparer avec deux autres chapitres ; chercher le texte dans les scripts JSON ou une API avant de changer de classe."
+    },
+    {
+      "symptome": "filtre.*(ne marche pas|sans effet|aucun effet)|filtres? .*(cass|inutile)",
+      "cause": "Valeur envoyée différente de celle du formulaire du site (majuscule au lieu de minuscule, slug au lieu de l'identifiant numérique du genre, option « Tous » envoyée comme valeur).",
+      "solution": "Relire le <form class=\"filters\"> de la page de liste et copier exactement les attributs name= et value= des <input>. Pour un genre à choix multiple, « Tous » = identifiant vide qui vide la liste ; ne jamais envoyer genre[]=all."
+    },
+    {
+      "symptome": "résultats? (du|des) filtres? .*(barre latérale|autres séries|populaires)|liste vide.*(séries|œuvres) (aléatoires|inattendues)",
+      "cause": "Quand la liste filtrée est vide, le parseur se rabat sur tous les liens de la page, donc sur la barre latérale (Nouvelles séries, Populaires).",
+      "solution": "Si le conteneur de liste (.listupd) est présent mais sans carte (.bsx), renvoyer une liste vide au lieu du repli sur les liens."
+    },
+    {
+      "symptome": "Text Mode|list-mode|Manga Lists",
+      "cause": "Le lien « Text Mode » du thème MangaThemesia est pris pour une fiche d'œuvre.",
+      "solution": "Ignorer toute adresse qui se termine par /list-mode."
+    },
+    {
+      "symptome": "Chapter \\d+ - \\d+|numéro répété|nom de chapitre .*(deux fois|doublon)",
+      "cause": "Le thème écrit le numéro deux fois : <span class=\"chapternum\">Chapter 01<i> - 01</i></span>.",
+      "solution": "Si le nombre après « - » vaut le nombre avant, le supprimer (comparer en nombres : 02 = 2) et conserver le reste du texte (« + EXTRA »)."
+    },
+    {
+      "symptome": "avis|commentaires? (absents|vides)|onglet Avis",
+      "cause": "Les commentaires wpDiscuz sont dans le HTML de la fiche mais hasReviews est resté à false.",
+      "solution": "Lire chaque <div id='wpd-comm-<id>_0'> : auteur .wpd-comment-author, texte .wpd-comment-text, votes .wpd-vote-result, date dans l'attribut title de .wpd-comment-date (mois en espagnol à convertir). Garder seulement le niveau 1 (réponses chargées en AJAX) et activer hasReviews."
     }
   ]
 }
