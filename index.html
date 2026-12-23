@@ -1505,6 +1505,56 @@ function ext:parseChapter(path)
     return body
 end
 `}${nx?nextLua(c):''}${c.engine=='madara'?madaraLua(c,fx,man):c.engine=='wpjson'?wpjsonLua(c):''}${c.apiList&&c.browse?listApiLua(c):''}${c.rvm?reviewsLua(c):''}
+-- ===== Filtre « contenu adulte » (Sefirah Source Hub) =====
+-- Masque des listes et des résultats de recherche les œuvres dont le titre ou les genres contiennent un de ces mots.
+-- Pour le désactiver : mettre ADULT_FILTER à false. Pour ajouter un mot : l'ajouter à ADULT_WORDS.
+do
+    local ADULT_FILTER = true
+    local ADULT_WORDS = { "hentai", "ecchi", "smut", "erotic", "erotica", "erotico", "erotique", "érotique", "erótico", "porn", "porno",
+        "nsfw", "18+", "r18", "r-18", "adult", "adulto", "adulte", "mature", "maduro", "harem", "sex", "sexy", "sexual", "nude", "milf", "uncensored" }
+    local function hit(s)
+        if type(s) ~= "string" or s == "" then return false end
+        s = " " .. s:lower() .. " "
+        for _, w in ipairs(ADULT_WORDS) do
+            if w:match("^%a+$") then
+                if s:find("%f[%a]" .. w .. "%f[%A]") then return true end
+            elseif s:find(w, 1, true) then return true end
+        end
+        return false
+    end
+    local function hidden(n)
+        if type(n) ~= "table" then return false end
+        if hit(n.name) or hit(n.title) then return true end
+        for _, k in ipairs({ "genres", "genre", "tags", "tag" }) do
+            local v = n[k]
+            if type(v) == "string" then if hit(v) then return true end
+            elseif type(v) == "table" then
+                for _, g in ipairs(v) do
+                    if type(g) == "string" then if hit(g) then return true end
+                    elseif type(g) == "table" and (hit(g.name) or hit(g.label) or hit(g.title)) then return true end
+                end
+            end
+        end
+        return false
+    end
+    if ADULT_FILTER then
+        for _, fn in ipairs({ "popularNovels", "searchNovels" }) do
+            local orig = ext[fn]
+            if type(orig) == "function" then
+                ext[fn] = function(self, ...)
+                    local r = orig(self, ...)
+                    if type(r) == "table" and type(r.novels) == "table" then
+                        local keep = {}
+                        for _, n in ipairs(r.novels) do if not hidden(n) then keep[#keep + 1] = n end end
+                        r.novels = keep
+                    end
+                    return r
+                end
+            end
+        end
+    end
+end
+
 return ext
 `,meta:`{ id = "${id}", name = "${ls(c.name)}", site = "${ls(c.base)}", lang = "${ls(c.lang)}", version = "${ls(c.ver)}", runtime = "lua"${man?', type = "manga"':''} },`}}
 const PXB=()=>PROXY;
