@@ -97,6 +97,19 @@
       "icon": "sources/icons/cenele.png"
     },
     {
+      "id": "cerberusseries",
+      "name": "Cerberus Series",
+      "lang": "es",
+      "type": "manga",
+      "site": "https://legionscans.com/wp",
+      "version": "0.2.0",
+      "license": "GPL-3.0",
+      "status": "non vérifié",
+      "lastCheck": "2026-12-23",
+      "file": "sources/cerberusseries.lua",
+      "icon": "sources/icons/cerberusseries.png"
+    },
+    {
       "id": "chikari",
       "name": "Chikari",
       "lang": "en",
